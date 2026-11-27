@@ -5,6 +5,7 @@ import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
@@ -13,14 +14,18 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
+import pe.upeu.vetandina.datos.red.dto.CitaDto
 import pe.upeu.vetandina.datos.red.dto.ErrorDto
 import pe.upeu.vetandina.datos.red.dto.LoginDto
+import pe.upeu.vetandina.datos.red.dto.NuevaCitaDto
 import pe.upeu.vetandina.datos.red.dto.PaginaCitasDto
 import pe.upeu.vetandina.datos.red.dto.TokenDto
 
 /** Los fallos que la app sabe distinguir. Clase sellada: el `when` obliga a tratarlos todos. */
 sealed interface ErrorApi {
+    data class Validacion(val campo: String, val mensaje: String) : ErrorApi  // 400 con "campo"
     data class NoAutenticado(val mensaje: String) : ErrorApi   // 401
+    data class SinPermiso(val mensaje: String) : ErrorApi      // 403: el rol no alcanza
     data class Servicio(val mensaje: String) : ErrorApi        // otro código de error
     data object SinConexion : ErrorApi                         // no hubo respuesta (red caída)
 }
@@ -47,6 +52,19 @@ class ApiCitas(private val http: HttpClient) {
     suspend fun listar(fecha: String? = null): Resultado<PaginaCitasDto> =
         llamar { http.get("api/citas") { fecha?.let { parameter("fecha", it) } } }
 
+    /** Tarea 4: POST /api/citas. 400 si la fecha ya pasó (RN-03). */
+    suspend fun crear(cita: NuevaCitaDto): Resultado<CitaDto> =
+        llamar {
+            http.post("api/citas") {
+                contentType(ContentType.Application.Json)
+                setBody(cita)
+            }
+        }
+
+    /** Tarea 4: PUT /api/citas/{id}/atender. 403 si el rol no tiene CITA_ATENDER. */
+    suspend fun atender(id: Long): Resultado<CitaDto> =
+        llamar { http.put("api/citas/$id/atender") }
+
     /**
      * La traducción de respuestas está en UN lugar: código 2xx → Exito con el cuerpo;
      * código de error → su ErrorApi; excepción de red → SinConexion.
@@ -68,7 +86,10 @@ class ApiCitas(private val http: HttpClient) {
         val cuerpo = runCatching { respuesta.body<ErrorDto>() }.getOrNull()
         val mensaje = cuerpo?.mensaje?.ifBlank { null } ?: "El servicio respondió ${respuesta.status.value}"
         return when (respuesta.status) {
+            HttpStatusCode.BadRequest ->
+                cuerpo?.campo?.let { ErrorApi.Validacion(it, mensaje) } ?: ErrorApi.Servicio(mensaje)
             HttpStatusCode.Unauthorized -> ErrorApi.NoAutenticado(mensaje)
+            HttpStatusCode.Forbidden -> ErrorApi.SinPermiso(mensaje)
             else -> ErrorApi.Servicio(mensaje)
         }
     }

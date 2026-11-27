@@ -2,6 +2,7 @@ package pe.upeu.vetandina.ui
 
 import pe.upeu.vetandina.datos.red.ErrorApi
 import pe.upeu.vetandina.dominio.Cita
+import pe.upeu.vetandina.dominio.NuevaCita
 
 /**
  * Tarea 2: los estados de la pantalla en UNA clase sellada (no tres booleanos sueltos).
@@ -19,4 +20,22 @@ fun ErrorApi.mensaje(): String = when (this) {
     ErrorApi.SinConexion -> "No hay conexión con el servicio. Revisa tu internet."
     is ErrorApi.NoAutenticado -> "Tu sesión no es válida. Vuelve a iniciar sesión."
     is ErrorApi.Servicio -> mensaje
+    is ErrorApi.Validacion -> mensaje
+    is ErrorApi.SinPermiso -> "Tu rol no tiene permiso para esta acción ($mensaje). Tu sesión sigue abierta."
+}
+
+/**
+ * Tarea 4: lo que el usuario escribe en el formulario y los errores por campo.
+ * La clave de [errores] es el nombre del campo que devuelve el servicio ("fecha_hora").
+ */
+data class FormularioCita(
+    val mascota: String = "",
+    val especie: String = "PERRO",
+    val duenio: String = "",
+    val fechaHora: String = "",
+    val motivo: String = "",
+    val errores: Map<String, String> = emptyMap(),
+    val enviando: Boolean = false,
+) {
+    fun aNuevaCita() = NuevaCita(mascota.trim(), especie.trim(), duenio.trim(), fechaHora.trim(), motivo.trim())
 }

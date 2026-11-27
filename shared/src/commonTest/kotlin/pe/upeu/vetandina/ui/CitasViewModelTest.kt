@@ -22,6 +22,9 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import io.ktor.http.HttpStatusCode
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CitasViewModelTest {
@@ -46,6 +49,28 @@ class CitasViewModelTest {
         val vm = vm(servicioFalso { json(SIN_CITAS) })
         vm.cargar()
         assertEquals(UiState.Vacia, vm.terminado())
+    }
+
+    @Test
+    fun el_400_de_fecha_hora_queda_en_el_formulario() = runTest {
+        val vm = vm(servicioFalso {
+            json("""{"campo":"fecha_hora","mensaje":"La cita no puede programarse en el pasado"}""", HttpStatusCode.BadRequest)
+        })
+        vm.cambiarFormulario(FormularioCita("Toby", "PERRO", "Carla", "2020-01-01T10:00", "Vacuna"))
+        vm.registrar()
+        val f = vm.formulario.first { it.errores.isNotEmpty() }
+        assertEquals("La cita no puede programarse en el pasado", f.errores["fecha_hora"])
+        assertNull(vm.aviso.value)                  // no es un aviso genérico
+    }
+
+    @Test
+    fun el_403_al_atender_se_informa_como_aviso() = runTest {
+        val vm = vm(servicioFalso {
+            json("""{"mensaje":"El rol no tiene el privilegio CITA_ATENDER"}""", HttpStatusCode.Forbidden)
+        })
+        vm.atender(41)
+        val aviso = vm.aviso.first { it != null }!!
+        assertTrue(aviso.startsWith("Tu rol no tiene permiso"))
     }
 
     @Test

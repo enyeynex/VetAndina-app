@@ -3,6 +3,7 @@ package pe.upeu.vetandina.datos.red.dto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import pe.upeu.vetandina.dominio.Cita
+import pe.upeu.vetandina.dominio.NuevaCita
 
 /** Tarea 1: una cita tal como viaja en el JSON del servicio. */
 @Serializable
@@ -39,3 +40,15 @@ data class LoginDto(val usuario: String, val clave: String)
 /** Tarea 3: respuesta del login: { "token": "...", "rol": "RECEPCION", "expiraEn": 3600 } */
 @Serializable
 data class TokenDto(val token: String, val rol: String, val expiraEn: Long = 0)
+
+/** Tarea 4: cuerpo de POST /api/citas (una cita sin id ni estado: los pone el servicio). */
+@Serializable
+data class NuevaCitaDto(
+    val mascota: String,
+    val especie: String,
+    val duenio: String,
+    @SerialName("fecha_hora") val fechaHora: String,
+    val motivo: String,
+)
+
+fun NuevaCita.aDto() = NuevaCitaDto(mascota, especie, duenio, fechaHora, motivo)

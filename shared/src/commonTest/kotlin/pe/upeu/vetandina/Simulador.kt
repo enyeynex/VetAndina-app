@@ -29,3 +29,6 @@ class AlmacenFalso(var sesion: pe.upeu.vetandina.dominio.Sesion? = null) : pe.up
     override fun leer() = sesion
     override fun borrar() { sesion = null }
 }
+
+/** Base SQLite en memoria para las pruebas (cada plataforma la crea con actual). */
+expect fun baseEnMemoria(): pe.upeu.vetandina.db.VetDb

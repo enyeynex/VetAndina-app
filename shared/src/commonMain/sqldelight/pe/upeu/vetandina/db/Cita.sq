@@ -1,0 +1,21 @@
+-- Tarea 5: copia local de las citas. id es la clave primaria: una cita no puede repetirse.
+CREATE TABLE cita (
+    id INTEGER NOT NULL PRIMARY KEY,
+    mascota TEXT NOT NULL,
+    especie TEXT NOT NULL,
+    duenio TEXT NOT NULL,
+    fecha_hora TEXT NOT NULL,
+    motivo TEXT NOT NULL,
+    estado TEXT NOT NULL,
+    dia TEXT NOT NULL            -- "2026-11-27": el día al que pertenece la lista
+);
+
+porDia:
+SELECT * FROM cita WHERE dia = ? ORDER BY fecha_hora;
+
+borrarDia:
+DELETE FROM cita WHERE dia = ?;
+
+-- INSERT OR REPLACE: si el id ya existe, lo reemplaza en vez de duplicarlo.
+guardar:
+INSERT OR REPLACE INTO cita VALUES ?;

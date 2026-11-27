@@ -3,18 +3,37 @@ package pe.upeu.vetandina.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pe.upeu.vetandina.datos.RepositorioCitas
+import pe.upeu.vetandina.datos.local.horaActual
 import pe.upeu.vetandina.datos.red.ErrorApi
 import pe.upeu.vetandina.datos.red.Resultado
+import pe.upeu.vetandina.dominio.Cita
+
+/** Tarea 5: cómo terminó el último intento de traer la lista del servicio. */
+private sealed interface Sync {
+    data object EnCurso : Sync
+    data class Lista(val hora: String) : Sync
+    data class Fallida(val error: ErrorApi) : Sync
+}
 
 /** Tarea 2: expone un flujo observable (StateFlow) y la pantalla reacciona a él. */
 class CitasViewModel(private val repositorio: RepositorioCitas) : ViewModel() {
 
-    private val _estado = MutableStateFlow<UiState>(UiState.Cargando)
-    val estado: StateFlow<UiState> = _estado.asStateFlow()
+    private val sync = MutableStateFlow<Sync>(Sync.EnCurso)
+
+    /**
+     * Tarea 5: la pantalla se alimenta de la BASE LOCAL (citasDeHoy es un Flow de SQLDelight).
+     * Se combina con el estado de la sincronización para decidir qué mostrar.
+     */
+    val estado: StateFlow<UiState> =
+        combine(repositorio.citasDeHoy(), sync, ::calcularEstado)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, UiState.Cargando)
 
     // Tarea 4: el formulario y los avisos (403, éxito, red) tienen su propio estado.
     private val _formulario = MutableStateFlow(FormularioCita())
@@ -60,14 +79,25 @@ class CitasViewModel(private val repositorio: RepositorioCitas) : ViewModel() {
         }
     }
 
+    /** Tarea 5: intenta actualizar contra el servicio. Lo guardado se sigue viendo mientras tanto. */
     fun cargar() {
         viewModelScope.launch {
-            _estado.value = UiState.Cargando              // se ve ANTES de que lleguen los datos
-            _estado.value = when (val r = repositorio.citasDeHoy()) {
-                is Resultado.Exito ->
-                    if (r.dato.isEmpty()) UiState.Vacia else UiState.Exito(r.dato)
-                is Resultado.Fallo -> UiState.Error(r.error.mensaje())
+            sync.value = Sync.EnCurso
+            sync.value = when (val r = repositorio.sincronizar()) {
+                is Resultado.Exito -> Sync.Lista(horaActual())
+                is Resultado.Fallo -> Sync.Fallida(r.error)
             }
         }
     }
+
+    private fun calcularEstado(citas: List<Cita>, s: Sync): UiState =
+        if (citas.isNotEmpty()) when (s) {
+            is Sync.Lista -> UiState.Exito(citas, datosLocales = false, nota = "Sincronizado ${s.hora}")
+            is Sync.Fallida -> UiState.Exito(citas, datosLocales = true, nota = "Datos locales · sin conexión")
+            Sync.EnCurso -> UiState.Exito(citas, datosLocales = true, nota = "Datos locales · actualizando…")
+        } else when (s) {
+            Sync.EnCurso -> UiState.Cargando                // se ve ANTES de que lleguen los datos
+            is Sync.Lista -> UiState.Vacia                  // el servicio respondió: no hay citas
+            is Sync.Fallida -> UiState.Error(s.error.mensaje())
+        }
 }

@@ -10,7 +10,11 @@ import pe.upeu.vetandina.dominio.NuevaCita
  */
 sealed interface UiState {
     data object Cargando : UiState
-    data class Exito(val citas: List<Cita>) : UiState
+    /**
+     * Tarea 5: [datosLocales] = true si lo que se ve viene solo de la base del equipo
+     * (sin conexión o aún sin sincronizar). [nota] lo dice en pantalla.
+     */
+    data class Exito(val citas: List<Cita>, val datosLocales: Boolean, val nota: String) : UiState
     data object Vacia : UiState                         // llegó bien, pero sin citas
     data class Error(val mensaje: String) : UiState
 }

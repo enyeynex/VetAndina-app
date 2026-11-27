@@ -11,7 +11,9 @@ import kotlinx.io.IOException
 import pe.upeu.vetandina.AlmacenFalso
 import pe.upeu.vetandina.SIN_CITAS
 import pe.upeu.vetandina.UNA_CITA
+import pe.upeu.vetandina.baseEnMemoria
 import pe.upeu.vetandina.datos.RepositorioCitas
+import pe.upeu.vetandina.datos.local.CitaDao
 import pe.upeu.vetandina.datos.red.ApiCitas
 import pe.upeu.vetandina.datos.red.ClienteHttp
 import pe.upeu.vetandina.json
@@ -32,7 +34,8 @@ class CitasViewModelTest {
     @BeforeTest fun antes() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @AfterTest fun despues() = Dispatchers.resetMain()
 
-    private fun vm(motor: MockEngine) = CitasViewModel(RepositorioCitas(ApiCitas(ClienteHttp(AlmacenFalso(), motor).http)))
+    private fun vm(motor: MockEngine, dao: CitaDao = CitaDao(baseEnMemoria())) =
+        CitasViewModel(RepositorioCitas(ApiCitas(ClienteHttp(AlmacenFalso(), motor).http), dao))
 
     /** Espera a que la carga termine (el motor responde en otro hilo). */
     private suspend fun CitasViewModel.terminado() = estado.first { it != UiState.Cargando }
@@ -41,7 +44,8 @@ class CitasViewModelTest {
     fun con_citas_queda_en_Exito() = runTest {
         val vm = vm(servicioFalso { json(UNA_CITA) })
         vm.cargar()
-        assertEquals("Nuez", assertIs<UiState.Exito>(vm.terminado()).citas.single().mascota)
+        val exito = assertIs<UiState.Exito>(vm.estado.first { it is UiState.Exito && !it.datosLocales })
+        assertEquals("Nuez", exito.citas.single().mascota)
     }
 
     @Test
@@ -79,5 +83,19 @@ class CitasViewModelTest {
         vm.cargar()
         val error = assertIs<UiState.Error>(vm.terminado())
         assertEquals("No hay conexión con el servicio. Revisa tu internet.", error.mensaje)
+    }
+
+    @Test
+    fun sin_red_se_ve_lo_guardado_marcado_como_local() = runTest {
+        val dao = CitaDao(baseEnMemoria())
+        // 1) Con red: se sincroniza y queda guardado.
+        vm(servicioFalso { json(UNA_CITA) }, dao).also { it.cargar() }
+            .estado.first { it is UiState.Exito && !it.datosLocales }
+        // 2) Modo avión: otra pantalla, misma base, sin red.
+        val sinRed = vm(servicioFalso { throw IOException("sin red") }, dao)
+        sinRed.cargar()
+        val exito = assertIs<UiState.Exito>(sinRed.estado.first { it is UiState.Exito && it.nota.contains("sin conexión") })
+        assertEquals("Nuez", exito.citas.single().mascota)
+        assertTrue(exito.datosLocales)
     }
 }

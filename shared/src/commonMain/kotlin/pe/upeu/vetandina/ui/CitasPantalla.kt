@@ -64,7 +64,20 @@ private fun LazyListScope.listaSegunEstado(estado: UiState, vm: CitasViewModel) 
                 }
             }
         }
-        is UiState.Exito -> items(estado.citas, key = { it.id }) { FilaCita(it, vm::atender) }
+        is UiState.Exito -> {
+            // Tarea 5: se distingue lo guardado en el equipo de lo recién sincronizado.
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        estado.nota, modifier = Modifier.weight(1f),
+                        color = if (estado.datosLocales) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.primary,
+                    )
+                    TextButton(onClick = vm::cargar) { Text("Actualizar") }
+                }
+            }
+            items(estado.citas, key = { it.id }) { FilaCita(it, vm::atender) }
+        }
     }
 }
 

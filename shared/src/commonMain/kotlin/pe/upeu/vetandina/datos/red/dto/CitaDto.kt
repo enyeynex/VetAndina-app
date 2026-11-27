@@ -27,3 +27,7 @@ data class PaginaCitasDto(
 
 /** Traducción del DTO (red) al modelo que usa la pantalla (dominio). */
 fun CitaDto.aDominio() = Cita(id, mascota, especie, duenio, fechaHora, motivo, estado)
+
+/** Cuerpo de los errores del servicio: el 400 trae "campo"; el 401 y el 403, solo "mensaje". */
+@Serializable
+data class ErrorDto(val mensaje: String = "", val campo: String? = null)

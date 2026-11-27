@@ -4,12 +4,57 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
+import kotlinx.io.IOException
+import pe.upeu.vetandina.datos.red.dto.ErrorDto
 import pe.upeu.vetandina.datos.red.dto.PaginaCitasDto
+
+/** Los fallos que la app sabe distinguir. Clase sellada: el `when` obliga a tratarlos todos. */
+sealed interface ErrorApi {
+    data class NoAutenticado(val mensaje: String) : ErrorApi   // 401
+    data class Servicio(val mensaje: String) : ErrorApi        // otro código de error
+    data object SinConexion : ErrorApi                         // no hubo respuesta (red caída)
+}
+
+/** Resultado de una llamada: o llegó el dato, o llegó un ErrorApi. */
+sealed interface Resultado<out T> {
+    data class Exito<T>(val dato: T) : Resultado<T>
+    data class Fallo(val error: ErrorApi) : Resultado<Nothing>
+}
 
 /** Las rutas del servicio. Usa el cliente único: no crea uno por petición. */
 class ApiCitas(private val http: HttpClient) {
 
     /** GET /api/citas?fecha=YYYY-MM-DD. Sin fecha, el servicio devuelve las de hoy. */
-    suspend fun listar(fecha: String? = null): PaginaCitasDto =
-        http.get("api/citas") { fecha?.let { parameter("fecha", it) } }.body()
+    suspend fun listar(fecha: String? = null): Resultado<PaginaCitasDto> =
+        llamar { http.get("api/citas") { fecha?.let { parameter("fecha", it) } } }
+
+    /**
+     * La traducción de respuestas está en UN lugar: código 2xx → Exito con el cuerpo;
+     * código de error → su ErrorApi; excepción de red → SinConexion.
+     */
+    private suspend inline fun <reified T> llamar(peticion: () -> HttpResponse): Resultado<T> =
+        try {
+            val respuesta = peticion()
+            if (respuesta.status.isSuccess()) Resultado.Exito(respuesta.body<T>())
+            else Resultado.Fallo(traducir(respuesta))
+        } catch (e: CancellationException) {
+            throw e                                    // no se tragan las cancelaciones de corrutinas
+        } catch (e: IOException) {
+            Resultado.Fallo(ErrorApi.SinConexion)
+        } catch (e: Exception) {
+            Resultado.Fallo(ErrorApi.Servicio("Respuesta inesperada del servicio"))
+        }
+
+    private suspend fun traducir(respuesta: HttpResponse): ErrorApi {
+        val cuerpo = runCatching { respuesta.body<ErrorDto>() }.getOrNull()
+        val mensaje = cuerpo?.mensaje?.ifBlank { null } ?: "El servicio respondió ${respuesta.status.value}"
+        return when (respuesta.status) {
+            HttpStatusCode.Unauthorized -> ErrorApi.NoAutenticado(mensaje)
+            else -> ErrorApi.Servicio(mensaje)
+        }
+    }
 }

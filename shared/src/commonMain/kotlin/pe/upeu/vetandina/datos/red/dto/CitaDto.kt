@@ -31,3 +31,11 @@ fun CitaDto.aDominio() = Cita(id, mascota, especie, duenio, fechaHora, motivo, e
 /** Cuerpo de los errores del servicio: el 400 trae "campo"; el 401 y el 403, solo "mensaje". */
 @Serializable
 data class ErrorDto(val mensaje: String = "", val campo: String? = null)
+
+/** Tarea 3: cuerpo de POST /auth/login. */
+@Serializable
+data class LoginDto(val usuario: String, val clave: String)
+
+/** Tarea 3: respuesta del login: { "token": "...", "rol": "RECEPCION", "expiraEn": 3600 } */
+@Serializable
+data class TokenDto(val token: String, val rol: String, val expiraEn: Long = 0)

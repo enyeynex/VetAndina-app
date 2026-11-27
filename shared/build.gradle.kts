@@ -38,6 +38,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)   // motor HTTP de Android
             implementation(libs.sqldelight.android)   // driver SQLite de Android
+            implementation(libs.androidx.security.crypto) // Tarea 3: token cifrado
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

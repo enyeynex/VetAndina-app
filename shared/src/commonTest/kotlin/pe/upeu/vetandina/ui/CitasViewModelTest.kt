@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.io.IOException
+import pe.upeu.vetandina.AlmacenFalso
 import pe.upeu.vetandina.SIN_CITAS
 import pe.upeu.vetandina.UNA_CITA
 import pe.upeu.vetandina.datos.RepositorioCitas
@@ -28,7 +29,7 @@ class CitasViewModelTest {
     @BeforeTest fun antes() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @AfterTest fun despues() = Dispatchers.resetMain()
 
-    private fun vm(motor: MockEngine) = CitasViewModel(RepositorioCitas(ApiCitas(ClienteHttp(motor).http)))
+    private fun vm(motor: MockEngine) = CitasViewModel(RepositorioCitas(ApiCitas(ClienteHttp(AlmacenFalso(), motor).http)))
 
     /** Espera a que la carga termine (el motor responde en otro hilo). */
     private suspend fun CitasViewModel.terminado() = estado.first { it != UiState.Cargando }

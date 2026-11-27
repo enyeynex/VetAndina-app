@@ -22,3 +22,10 @@ const val UNA_CITA = """{ "contenido": [ { "id": 41, "mascota": "Nuez", "especie
     "pagina": 1, "total": 12 }"""
 
 const val SIN_CITAS = """{ "contenido": [], "pagina": 1, "total": 0 }"""
+
+/** Almacén en memoria para las pruebas (en la app real es EncryptedSharedPreferences). */
+class AlmacenFalso(var sesion: pe.upeu.vetandina.dominio.Sesion? = null) : pe.upeu.vetandina.dominio.AlmacenSesion {
+    override fun guardar(sesion: pe.upeu.vetandina.dominio.Sesion) { this.sesion = sesion }
+    override fun leer() = sesion
+    override fun borrar() { sesion = null }
+}

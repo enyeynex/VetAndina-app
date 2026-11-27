@@ -3,6 +3,7 @@ package pe.upeu.vetandina.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,12 +28,15 @@ import pe.upeu.vetandina.dominio.Cita
 
 /** Tarea 2: la pantalla dibuja según el estado; cada estado tiene su propia vista. */
 @Composable
-fun CitasPantalla(vm: CitasViewModel) {
+fun CitasPantalla(vm: CitasViewModel, alSalir: () -> Unit) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.cargar() }                 // al entrar, pide las citas
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Citas de hoy", style = MaterialTheme.typography.headlineSmall)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Citas de hoy", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = alSalir) { Text("Salir") }
+        }
         Spacer(Modifier.height(12.dp))
         when (val e = estado) {
             UiState.Cargando -> Centro { CircularProgressIndicator() }

@@ -4,13 +4,19 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
 import pe.upeu.vetandina.datos.red.dto.ErrorDto
+import pe.upeu.vetandina.datos.red.dto.LoginDto
 import pe.upeu.vetandina.datos.red.dto.PaginaCitasDto
+import pe.upeu.vetandina.datos.red.dto.TokenDto
 
 /** Los fallos que la app sabe distinguir. Clase sellada: el `when` obliga a tratarlos todos. */
 sealed interface ErrorApi {
@@ -27,6 +33,15 @@ sealed interface Resultado<out T> {
 
 /** Las rutas del servicio. Usa el cliente único: no crea uno por petición. */
 class ApiCitas(private val http: HttpClient) {
+
+    /** Tarea 3: POST /auth/login con usuario y clave; devuelve token y rol. */
+    suspend fun login(usuario: String, clave: String): Resultado<TokenDto> =
+        llamar {
+            http.post("auth/login") {
+                contentType(ContentType.Application.Json)
+                setBody(LoginDto(usuario, clave))
+            }
+        }
 
     /** GET /api/citas?fecha=YYYY-MM-DD. Sin fecha, el servicio devuelve las de hoy. */
     suspend fun listar(fecha: String? = null): Resultado<PaginaCitasDto> =

@@ -1,0 +1,29 @@
+package pe.upeu.vetandina.datos.red.dto
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import pe.upeu.vetandina.dominio.Cita
+
+/** Tarea 1: una cita tal como viaja en el JSON del servicio. */
+@Serializable
+data class CitaDto(
+    val id: Long,
+    val mascota: String,
+    val especie: String,
+    val duenio: String,
+    // En el JSON se llama "fecha_hora"; en Kotlin usamos camelCase.
+    @SerialName("fecha_hora") val fechaHora: String,
+    val motivo: String,
+    val estado: String,
+)
+
+/** Respuesta de GET /api/citas: { "contenido": [...], "pagina": 1, "total": 12 } */
+@Serializable
+data class PaginaCitasDto(
+    val contenido: List<CitaDto>,
+    val pagina: Int,
+    val total: Int,
+)
+
+/** Traducción del DTO (red) al modelo que usa la pantalla (dominio). */
+fun CitaDto.aDominio() = Cita(id, mascota, especie, duenio, fechaHora, motivo, estado)
